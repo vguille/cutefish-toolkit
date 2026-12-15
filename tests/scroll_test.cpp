@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "test_views.h"
+#include "ui/button.h"
 #include "ui/header_backdrop.h"
 #include "ui/label.h"
 #include "ui/layout.h"
@@ -18,6 +19,7 @@
 #include "ui/scroll_bar.h"
 #include "ui/scroll_view.h"
 #include "ui/scroller.h"
+#include "ui/slider.h"
 #include "ui/test_input.h"
 #include "ui/window.h"
 
@@ -206,6 +208,112 @@ TEST_F(ScrollTest, PressStopsACoast)
     TestInput::click(scene.window, {50, 50});
     frame(scene.window, 2200);
     EXPECT_EQ(scene.left->scrollPosition().y, stopped);
+}
+
+static void finger(Window& window, PointF position, uint32_t time)
+{
+    now = time;
+    TestInput::touchMove(window, position);
+}
+
+TEST_F(ScrollTest, AFingerDragsTheContentAndLetsItCoast)
+{
+    Scene scene;
+    now = 1000;
+    TestInput::touchDown(scene.window, {50, 150});
+    // Not far enough to be a drag yet.
+    finger(scene.window, {50, 146}, 1008);
+    frame(scene.window, 1008);
+    EXPECT_EQ(scene.left->scrollPosition().y, 500);
+
+    finger(scene.window, {50, 130}, 1016);
+    frame(scene.window, 1016);
+    EXPECT_EQ(scene.left->scrollPosition().y, 520);
+    EXPECT_EQ(scene.left->scrollPosition().x, 0);
+    EXPECT_EQ(scene.right->scrollPosition().y, 500);
+
+    finger(scene.window, {50, 110}, 1032);
+    finger(scene.window, {50, 90}, 1048);
+    now = 1050;
+    TestInput::touchUp(scene.window);
+    frame(scene.window, 1050);
+    const double released = scene.left->scrollPosition().y;
+    EXPECT_GE(released, 560);
+    frame(scene.window, 1200);
+    EXPECT_GT(scene.left->scrollPosition().y, released);
+}
+
+TEST_F(ScrollTest, AFingerThatDragsDoesNotClick)
+{
+    Window window;
+    auto scrollView = std::make_unique<ScrollView>();
+    auto* column = scrollView->setContent<Column>();
+    auto* button = column->addChild<Button>("Go");
+    button->setLayoutHints({.preferredWidth = 200, .preferredHeight = 100});
+    column->addChild<Box>(SizeF{200, 1900});
+    ScrollView* view = scrollView.get();
+    window.resize({200, 300});
+    window.setContentView(std::move(scrollView));
+    window.show();
+    window.grab(1);
+    int clicks = 0;
+    button->onClicked = [&clicks] { ++clicks; };
+
+    now = 1000;
+    TestInput::touchDown(window, {50, 80});
+    finger(window, {52, 78}, 1008);
+    TestInput::touchUp(window);
+    EXPECT_EQ(clicks, 1);
+    EXPECT_EQ(view->scrollPosition().y, 0);
+
+    now = 2000;
+    TestInput::touchDown(window, {50, 80});
+    finger(window, {50, 50}, 2016);
+    frame(window, 2016);
+    EXPECT_EQ(view->scrollPosition().y, 30);
+    finger(window, {50, 50}, 2400);
+    now = 2500;
+    TestInput::touchUp(window);
+    EXPECT_EQ(clicks, 1);
+}
+
+TEST_F(ScrollTest, AFingerOnAHandleOrAcrossTheViewKeepsThePointer)
+{
+    Window window;
+    auto scrollView = std::make_unique<ScrollView>();
+    auto* column = scrollView->setContent<Column>();
+    auto* slider = column->addChild<Slider>();
+    slider->setRange(0, 10);
+    slider->setLayoutHints({.preferredWidth = 222});
+    auto* text = column->addChild<Button>("Go");
+    text->setLayoutHints({.preferredWidth = 222, .preferredHeight = 100});
+    column->addChild<Box>(SizeF{222, 1900});
+    ScrollView* view = scrollView.get();
+    window.resize({222, 300});
+    window.setContentView(std::move(scrollView));
+    window.show();
+    window.grab(1);
+    const double middle = slider->geometry().y + slider->geometry().height / 2;
+
+    // Down the slider's handle: it is the slider's to drag, whichever way.
+    now = 1000;
+    TestInput::touchDown(window, {111, middle});
+    finger(window, {111, middle + 40}, 1016);
+    finger(window, {180, middle + 40}, 1032);
+    TestInput::touchUp(window);
+    frame(window, 1032);
+    EXPECT_EQ(view->scrollPosition().y, 0);
+    EXPECT_GT(slider->value(), 6);
+
+    // Across a view that only scrolls up and down.
+    const double below = text->geometry().y + 50;
+    now = 2000;
+    TestInput::touchDown(window, {50, below});
+    finger(window, {90, below + 4}, 2016);
+    finger(window, {90, below - 60}, 2032);
+    TestInput::touchUp(window);
+    frame(window, 2032);
+    EXPECT_EQ(view->scrollPosition().y, 0);
 }
 
 // A drop-down's content goes to a new popup window at every opening: the

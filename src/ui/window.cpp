@@ -264,6 +264,7 @@ Window::~Window()
     }
     if (m_configureTimer)
         Application::instance()->loop().stopTimer(m_configureTimer);
+    stopTouchHold();
     std::erase(Application::instance()->m_windows, this);
     cursorImages().erase(this);
     for (Window* window : Application::instance()->m_windows) {

@@ -49,6 +49,7 @@ public:
     void setDarkMode(std::optional<bool> dark);
 
     bool acceptsPointer() const override { return isNeeded(); }
+    bool dragsWithTouch() const override { return true; }
 
     // The content position the bar was dragged or paged to.
     std::function<void(double position)> onPositionRequested;

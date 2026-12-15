@@ -519,6 +519,12 @@ private:
     void handleTouchMotion(int32_t id, double x, double y);
     void handleTouchUp(int32_t id);
     void handleTouchCancel();
+    void handleTouchHold();
+    void stopTouchHold();
+    void releaseTouchPress();
+    bool beginTouchScroll(PointF position);
+    void scrollByTouch(PointF position);
+    void endTouchScroll();
     void handleDragEnter(double x, double y, DropOffer* offer, uint32_t modifiers);
     uint32_t handleDragMotion(double x, double y, uint32_t modifiers);
     void handleDragLeave();
@@ -687,6 +693,14 @@ private:
     // The touch point that drives the pointer, the first one down; -1 for
     // none.
     int32_t m_touchId = -1;
+    PointF m_touchStart;
+    PointF m_touchLast;
+    // Whether the finger scrolls or keeps the pointer is settled once, as it leaves where it came down.
+    bool m_touchDragDecided = false;
+    bool m_touchScrolling = false;
+    // It stayed down long enough to be a right click, and is nothing else until it lifts.
+    bool m_touchHeld = false;
+    int m_touchHoldTimer = 0;
     // The drag over the window, its target and the action the target took.
     DropOffer* m_dropOffer = nullptr;
     View* m_dropTarget = nullptr;

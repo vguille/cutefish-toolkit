@@ -247,6 +247,9 @@ public:
     // Only views that accept the pointer receive pointer input; a press goes
     // to the topmost one under the pointer, which keeps it until the release.
     virtual bool acceptsPointer() const { return false; }
+    // A finger dragged from the view moves what the view drags, such as a
+    // handle, instead of scrolling what the view is in.
+    virtual bool dragsWithTouch() const { return false; }
 
     // The view is hovered while the pointer is within it, whatever is above it
     // inside it, and hears where the pointer is (hoverMove) on entering, on

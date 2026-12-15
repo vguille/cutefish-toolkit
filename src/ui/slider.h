@@ -45,6 +45,7 @@ public:
     SizeF sizeHint() const override;
     RectF visualRect() const override;
     bool acceptsPointer() const override { return true; }
+    bool dragsWithTouch() const override { return true; }
     bool acceptsFocus() const override { return true; }
 
     // While the user moves the handle.

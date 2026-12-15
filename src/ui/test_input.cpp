@@ -54,6 +54,26 @@ void TestInput::scroll(Window& window, PointF position, const ScrollEvent& event
     window.handlePointerScroll(event);
 }
 
+void TestInput::touchDown(Window& window, PointF position)
+{
+    window.handleTouchDown(0, position.x, position.y);
+}
+
+void TestInput::touchMove(Window& window, PointF position)
+{
+    window.handleTouchMotion(0, position.x, position.y);
+}
+
+void TestInput::touchHold(Window& window)
+{
+    window.handleTouchHold();
+}
+
+void TestInput::touchUp(Window& window)
+{
+    window.handleTouchUp(0);
+}
+
 void TestInput::gesture(Window& window, const GestureEvent& event)
 {
     window.handleGesture(event);

@@ -154,7 +154,9 @@ public:
     // drives the pointer as synthesized mouse events: a press,
     // moves and a release with PointerEvent::device TouchScreen and no
     // hover left behind; other points are not taken. Cancel releases
-    // without a click.
+    // without a click, and so does a point dragged over a view that scrolls,
+    // which it scrolls from then on, and one that stays where it came down,
+    // which becomes a click of the right button.
     void touchDown(int32_t id, PointF position);
     void touchMotion(int32_t id, PointF position);
     void touchUp(int32_t id);

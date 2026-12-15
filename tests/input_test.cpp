@@ -294,3 +294,68 @@ TEST(InputTest, DisablingAViewEndsItsHover)
     fixture.window.grab();
     EXPECT_TRUE(fixture.first->hovered);
 }
+
+namespace {
+
+class ButtonProbe : public test::Box
+{
+public:
+    ButtonProbe()
+        : Box({100, 100})
+    {
+    }
+
+    bool acceptsPointer() const override { return true; }
+
+    std::vector<std::string> events;
+
+protected:
+    void pointerPress(const PointerEvent& event) override
+    {
+        events.push_back(event.button == MouseButton::Right ? "right press" : "press");
+    }
+    void pointerRelease(const PointerEvent& event) override
+    {
+        const bool inside = localRect().contains(event.position);
+        events.push_back(std::string(event.button == MouseButton::Right ? "right " : "")
+                         + (inside ? "release" : "release outside"));
+    }
+};
+
+} // namespace
+
+TEST(InputTest, AFingerThatStaysDownClicksTheRightButton)
+{
+    Window window;
+    auto content = std::make_unique<Column>();
+    ButtonProbe* probe = content->addChild<ButtonProbe>();
+    window.resize({100, 100});
+    window.setContentView(std::move(content));
+    window.show();
+    window.grab();
+    using Events = std::vector<std::string>;
+
+    TestInput::touchDown(window, {50, 50});
+    TestInput::touchMove(window, {53, 52});
+    TestInput::touchHold(window);
+    EXPECT_EQ(probe->events, (Events{"press", "release outside", "right press", "right release"}));
+    // Nothing more comes of the finger, wherever it goes before it lifts.
+    TestInput::touchMove(window, {80, 80});
+    TestInput::touchUp(window);
+    EXPECT_EQ(probe->events.size(), 4u);
+
+    // One that has moved away is a drag, however long it lasts.
+    probe->events.clear();
+    TestInput::touchDown(window, {50, 50});
+    TestInput::touchMove(window, {50, 80});
+    TestInput::touchHold(window);
+    TestInput::touchUp(window);
+    EXPECT_EQ(probe->events, (Events{"press", "release"}));
+
+    // A tap is over before the long press is due.
+    probe->events.clear();
+    TestInput::touchDown(window, {50, 50});
+    TestInput::touchUp(window);
+    TestInput::touchHold(window);
+    EXPECT_EQ(probe->events, (Events{"press", "release"}));
+}
